@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A.S.E.A.</title>
+<style>
+  :root {
+    --ink:#222; --muted:#6b6b6b; --line:#cfcfcf; --bg:#ffffff;
+    --soft:#fafafa; --warn:#b00020; --ok:#0a7d3b; --amber:#a26a00;
+    --footer:#3a4250; --footer-ink:#e8e8e8; --footer-muted:#9aa1ad;
+    --btn:#5a5a5a; --btn-hov:#3a3a3a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh}
+  body{display:flex;flex-direction:column}
+  a{color:inherit}
+
+  /* Top nav: tiny left-aligned text links */
+  header.topbar{
+    border-bottom:1px solid #ececec;background:#fff;
+    padding:14px 32px;display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:8px;
+  }
+  header.topbar nav.main a{
+    margin-right:30px;text-decoration:none;font-size:12px;color:var(--ink);cursor:pointer;
+  }
+  header.topbar nav.main a.active{font-weight:700}
+  .user-chip{font-size:12px;color:var(--muted)}
+  .user-chip button{
+    border:1px solid var(--line);background:#fff;padding:4px 10px;
+    margin-left:8px;cursor:pointer;border-radius:4px;font:inherit;font-size:11px;
+  }
+
+  /* Hero (matches the reference: small tagline, big serif brand, page title) */
+  .hero{text-align:center;padding:46px 16px 0}
+  .hero .tagline{font-size:11px;letter-spacing:1px;color:#444;margin-bottom:6px}
+  .hero .brand{font-size:36px;font-weight:700;letter-spacing:1px;margin:0;
+    font-family:Georgia,"Times New Roman",serif}
+  .hero .ptitle{margin:34px 0 10px;font-size:18px;font-weight:600}
+
+  /* Page wrappers */
+  #auth-gate, #app{display:flex;flex-direction:column;flex:1}
+  #auth-gate.hidden, #app.hidden{display:none}
+
+  main.content{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;
+    padding:8px 16px 60px}
+
+  /* Form column — NO card wrapper, inputs sit on the white page */
+  .form-col{width:100%;max-width:540px;text-align:center}
+  .form-col input,.form-col textarea,.form-col select{
+    width:100%;padding:12px 14px;border:1px solid var(--line);background:#fff;
+    font:inherit;border-radius:6px;outline:none;text-align:left;color:var(--ink);
+  }
+  .form-col input::placeholder,.form-col textarea::placeholder{color:#9a9a9a}
+  .form-col input:focus,.form-col textarea:focus,.form-col select:focus{border-color:#222}
+  .form-col textarea{min-height:170px;resize:vertical}
+  .form-col .stack > * + *{margin-top:14px}
+  .form-col .small{font-size:11px;color:var(--muted);margin-top:10px}
+
+  /* Detect button: dark gray pill, centered below the inputs */
+  .btn-detect{
+    display:inline-block;padding:12px 42px;background:var(--btn);color:#fff;
+    border:none;border-radius:6px;font:inherit;font-weight:600;
+    cursor:pointer;letter-spacing:1px;margin-top:26px;
+  }
+  .btn-detect:hover{background:var(--btn-hov)}
+  .btn{
+    display:inline-block;padding:8px 18px;border:1px solid #888;
+    background:#fff;cursor:pointer;border-radius:6px;font:inherit;font-size:12px;
+  }
+  .btn.primary{background:#222;color:#fff;border-color:#222}
+  .btn.ghost{background:transparent}
+  .btn + .btn{margin-left:8px}
+
+  /* Cards (used on dashboard, history, account; NOT on form pages) */
+  .col-wide{width:100%;max-width:980px}
+  .card{
+    border:1px solid var(--line);background:#fff;border-radius:8px;
+    padding:18px;margin-bottom:14px;
+  }
+  .card h2{margin:0 0 6px;font-size:16px}
+  .card h3{margin:14px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row > .card{flex:1 1 220px}
+  .kpi{text-align:center}
+  .kpi .num{font-size:28px;font-weight:700}
+  .kpi .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+
+  .bar{height:12px;background:#f0f0f0;border:1px solid var(--line);position:relative;
+    margin:4px 0;border-radius:4px;overflow:hidden}
+  .bar > span{display:block;height:100%;background:#888}
+
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:13px}
+  th{background:#f5f5f5;font-weight:600}
+
+  .muted{color:var(--muted)}
+  .hidden{display:none !important}
+
+  /* Auth tabs */
+  .tabs{display:flex;justify-content:center;border-bottom:1px solid var(--line);margin-bottom:18px}
+  .tabs button{
+    background:transparent;border:none;padding:10px 18px;cursor:pointer;
+    font:inherit;font-weight:600;color:var(--muted);
+    border-bottom:2px solid transparent;
+  }
+  .tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+
+  /* Modal: gray blocky panel exactly like the reference */
+  .modal-back{
+    position:fixed;inset:0;background:rgba(0,0,0,0.6);
+    display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;
+  }
+  .modal-back.hidden{display:none !important}
+  .modal{
+    background:#ffffff;color:#222;
+    width:100%;max-width:440px;padding:34px 28px;text-align:center;
+    border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,0.45);
+  }
+  .modal h3{margin:0 0 18px;font-size:18px;font-weight:700;letter-spacing:1px}
+  .modal p{margin:8px 0;font-size:14px}
+  .modal .thanks{margin-top:24px;font-style:italic}
+  .modal .actions{margin-top:22px}
+  .modal table{margin:14px auto;background:transparent}
+  .modal th,.modal td{border-color:#d8d8d8;background:transparent;color:#222}
+  .modal details summary{cursor:pointer;color:#444;font-size:12px}
+
+  /* Footer */
+  footer.site{
+    background:var(--footer);color:var(--footer-ink);
+    padding:24px 32px 14px;font-size:12px;
+  }
+  footer.site .frow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;
+    align-items:flex-start}
+  footer.site .left .social{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+  footer.site .social svg{width:14px;height:14px;fill:currentColor}
+  footer.site .hashtag{font-weight:700;letter-spacing:1px}
+  footer.site .contact{text-align:right;line-height:1.7}
+  footer.site .contact a{color:var(--footer-ink);text-decoration:underline}
+  footer.site .copy{color:var(--footer-muted);font-size:10px;margin-top:18px}
+
+  @media (max-width:720px){
+    header.topbar{padding:12px 16px}
+    header.topbar nav.main a{margin-right:18px}
+    .hero .brand{font-size:28px}
+    footer.site .contact{text-align:left}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH GATE ============ -->
+<div id="auth-gate">
+  <div class="hero">
+    <div class="tagline">Anti-Spam Engineered Attacks</div>
+    <h1 class="brand">A.S.E.A.</h1>
+    <div class="ptitle">Sign In or Register</div>
+  </div>
+  <main class="content">
+    <div class="form-col">
+      <div class="tabs">
+        <button id="tab-login" class="on" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tab-register" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <div id="form-login" class="stack">
+        <input type="text" id="login-id" placeholder="Email" />
+        <input type="password" id="login-pw" placeholder="Password" />
+        <div><button class="btn-detect" onclick="doLogin()">Sign In</button></div>
+        <p class="small">Demo: any email + password works.</p>
+      </div>
+
+      <div id="form-register" class="stack hidden">
+        <input type="text" id="reg-name" placeholder="Full name" />
+        <input type="email" id="reg-email" placeholder="Email" />
+        <input type="password" id="reg-pw" placeholder="Password" />
+        <input type="password" id="reg-pw2" placeholder="Confirm password" />
+        <label style="display:block;text-align:left;margin-top:6px;font-size:12px;color:var(--muted)">
+          <input type="checkbox" id="reg-tos" /> I agree to the RA 10173 anonymized data use.
+        </label>
+        <div><button class="btn-detect" onclick="doRegister()">Create Account</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <nav class="main" id="nav">
+      <a href="#/dashboard">Dashboard</a>
+      <a href="#/verify-number">Verify Number</a>
+      <a href="#/verify-text">Verify Text</a>
+      <a href="#/history">History</a>
+      <a href="#/account">Account</a>
+    </nav>
+    <div class="user-chip">
+      <span id="user-label">—</span>
+      <button onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Dashboard -->
+  <section id="screen-dashboard" class="screen">
+    <div class="hero">
+      <div class="tagline">Anti-Spam Engineered Attacks</div>
+      <h1 class="brand">A.S.E.A.</h1>
+      <div class="ptitle">Dashboard</div>
+    </div>
+    <main class="content">
+      <div class="col-wide">
+        <div class="card" style="text-align:center">
+          <h2>Welcome back, <span id="hello-name">user</span></h2>
+          <p class="muted">Snapshot of A.S.E.A. activity today.</p>
+        </div>
+        <div class="row">
+          <div class="card kpi"><div class="num" id="k-checks">0</div><div class="lbl">Your checks</div></div>
+          <div class="card kpi"><div class="num">1,284</div><div class="lbl">Flagged today</div></div>
+          <div class="card kpi"><div class="num">47%</div><div class="lbl">Phishing share</div></div>
+          <div class="card kpi"><div class="num">95.1%</div><div class="lbl">Avg confidence</div></div>
+        </div>
+        <div class="row">
+          <div class="card" style="flex:1 1 320px">
+            <h3>Top scam types this week</h3>
+            <div>Gambling Scam 38% <div class="bar"><span style="width:38%"></span></div></div>
+            <div>Delivery scam 22% <div class="bar"><span style="width:22%"></span></div></div>
+            <div>Prize scam 14% <div class="bar"><span style="width:14%"></span></div></div>
+            <div>Investment scam 12% <div class="bar"><span style="width:12%"></span></div></div>
+            <div>Commercial spam 8% <div class="bar"><span style="width:8%"></span></div></div>
+            <div>Other 6% <div class="bar"><span style="width:6%"></span></div></div>
+          </div>
+          <div class="card" style="flex:1 1 320px;text-align:center">
+            <h3>Quick actions</h3>
+            <p class="muted">Run a check from here.</p>
+            <div style="margin-top:16px">
+              <button class="btn primary" onclick="location.hash='#/verify-text'">Verify a text</button>
+              <button class="btn" onclick="location.hash='#/verify-number'">Verify a number</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Your recent checks</h3>
+          <table>
+            <thead><tr><th>When</th><th>Type</th><th>Input</th><th>Result</th></tr></thead>
+            <tbody id="recent-checks">
+              <tr><td colspan="4" class="muted" style="text-align:center">— no checks yet —</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- Verify Number (matches reference layout: hero + floating inputs + Detect) -->
+  <section id="screen-verify-number" class="screen hidden">
+    <div class="hero">
+      <div class="tagline">Anti-Spam Engineered Attacks</div>
+      <h1 class="brand">A.S.E.A.</h1>
+      <div class="ptitle">Cellphone Number Verification</div>
+    </div>
+    <main class="content">
+      <div class="form-col">
+        <div class="stack">
+          <input type="tel" id="vn-input" placeholder="Contact Number" />
+        </div>
+        <button class="btn-detect" onclick="runNumberVerify()">Detect</button>
+        <p class="small">🔒 Numbers are SHA-256 hashed before lookup. RA 10173 compliant.</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- Verify Text (mirrors the reference exactly) -->
+  <section id="screen-verify-text" class="screen hidden">
+    <div class="hero">
+      <div class="tagline">Anti-Spam Engineered Attacks</div>
+      <h1 class="brand">A.S.E.A.</h1>
+      <div class="ptitle">Spam/Phishing Detection</div>
+    </div>
+    <main class="content">
+      <div class="form-col">
+        <div class="stack">
+          <input type="text" id="vt-sender" placeholder="Contact Number" />
+          <textarea id="vt-body" placeholder="Add the message"></textarea>
+        </div>
+        <button class="btn-detect" onclick="runTextVerify()">Detect</button>
+        <p class="small">Powered by the best-performing BERT variant from the A.S.E.A. benchmark study.</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- History -->
+  <section id="screen-history" class="screen hidden">
+    <div class="hero">
+      <div class="tagline">Anti-Spam Engineered Attacks</div>
+      <h1 class="brand">A.S.E.A.</h1>
+      <div class="ptitle">Your Check History</div>
+    </div>
+    <main class="content">
+      <div class="col-wide">
+        <div class="card">
+          <table>
+            <thead><tr><th>When</th><th>Type</th><th>Input</th><th>Result</th></tr></thead>
+            <tbody id="history-table">
+              <tr><td colspan="4" class="muted" style="text-align:center">— no checks yet —</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- Account -->
+  <section id="screen-account" class="screen hidden">
+    <div class="hero">
+      <div class="tagline">Anti-Spam Engineered Attacks</div>
+      <h1 class="brand">A.S.E.A.</h1>
+      <div class="ptitle">Account</div>
+    </div>
+    <main class="content">
+      <div class="form-col" style="text-align:left">
+        <p><strong>Name:</strong> <span id="acct-name">—</span></p>
+        <p><strong>Email:</strong> <span id="acct-email">—</span></p>
+        <p><strong>Member since:</strong> <span id="acct-since">—</span></p>
+        <div style="text-align:center">
+          <button class="btn-detect" onclick="alert('Mock: password change UI')">Change Password</button>
+        </div>
+        <div style="text-align:center;margin-top:10px">
+          <button class="btn ghost" onclick="doLogout()">Logout</button>
+        </div>
+      </div>
+    </main>
+  </section>
+</div>
+
+<!-- Modal: Number result -->
+<div id="vn-modal" class="modal-back hidden" onclick="if(event.target===this)closeModal('vn-modal')">
+  <div class="modal">
+    <h3 id="vn-ttl">—</h3>
+    <p id="vn-sub"></p>
+    <p>Contact Number: Logged</p>
+    <details><summary>Details</summary><table><tbody id="vn-table"></tbody></table><p id="vn-notes" style="margin-top:10px"></p></details>
+    <p class="thanks">Thank You for using A.S.E.A.</p>
+    <div class="actions">
+      <button class="btn primary" onclick="closeModal('vn-modal')">Close</button>
+      <button id="vn-forward" class="btn ghost" onclick="closeModal('vn-modal');alert('Mock: report forwarded to PNP-ACG.')">Forward to PNP-ACG</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Text result -->
+<div id="vt-modal" class="modal-back hidden" onclick="if(event.target===this)closeModal('vt-modal')">
+  <div class="modal">
+    <h3 id="vt-ttl">—</h3>
+    <p id="vt-sub"></p>
+    <p>Contact Number: Logged</p>
+    <details><summary>Why this was flagged</summary>
+      <ul id="vt-reasons" style="text-align:left;margin:8px 0;padding-left:18px"></ul>
+      <table><tbody id="vt-perm"></tbody></table>
+    </details>
+    <p class="thanks">Thank You for using A.S.E.A.</p>
+    <div class="actions">
+      <button class="btn primary" onclick="closeModal('vt-modal')">Close</button>
+      <button id="vt-forward" class="btn ghost" onclick="closeModal('vt-modal');alert('Mock: report forwarded to PNP-ACG.')">Forward to PNP-ACG</button>
+    </div>
+  </div>
+</div>
+
+<!-- Footer (dark slate band, like the reference) -->
+<footer class="site">
+  <div class="frow">
+    <div class="left">
+      <div class="social" aria-label="Social">
+        <svg viewBox="0 0 24 24" aria-label="Facebook"><path d="M13 22v-8h3l1-4h-4V7.5C13 6.5 13.5 6 14.5 6H17V2h-3.5C11 2 9 4 9 6.5V10H6v4h3v8h4z"/></svg>
+        <svg viewBox="0 0 24 24" aria-label="Instagram"><path d="M7 2h10c2.8 0 5 2.2 5 5v10c0 2.8-2.2 5-5 5H7c-2.8 0-5-2.2-5-5V7c0-2.8 2.2-5 5-5zm5 5a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6zm5.5-3.2a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z"/></svg>
+        <svg viewBox="0 0 24 24" aria-label="TikTok"><path d="M14 2v12.5a2.5 2.5 0 11-2.5-2.5h.5V8.5h-.5A6.5 6.5 0 1018 15V8.7a8 8 0 004 1.1V5.8c-2.2 0-4-1.7-4-3.8h-4z"/></svg>
+      </div>
+      <div class="hashtag">#ToServeandProtect</div>
+    </div>
+    <div class="contact">
+      <a href="mailto:acg.rac03@gmail.com">acg.rac03@gmail.com</a> / <a href="mailto:racu3@acg.pnp.gov.ph">racu3@acg.pnp.gov.ph</a><br>
+      Pampanga: Camp Olivas, City of San Fernando<br>
+      +63 998 598 8102
+    </div>
+  </div>
+  <div class="copy">A.S.E.A. © 2026 · All Rights Reserved · wireframe prototype</div>
+</footer>
+
+<script>
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))},rm(k){localStorage.removeItem(k)}};
+function openModal(id){document.getElementById(id).classList.remove('hidden')}
+function closeModal(id){document.getElementById(id).classList.add('hidden')}
+function switchAuthTab(t){
+  document.getElementById('tab-login').classList.toggle('on',t==='login');
+  document.getElementById('tab-register').classList.toggle('on',t==='register');
+  document.getElementById('form-login').classList.toggle('hidden',t!=='login');
+  document.getElementById('form-register').classList.toggle('hidden',t!=='register');
+}
+function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const pw=document.getElementById('reg-pw').value;
+  const pw2=document.getElementById('reg-pw2').value;
+  const tos=document.getElementById('reg-tos').checked;
+  if(!name||!email||!pw){alert('Please fill name, email, and password.');return}
+  if(pw!==pw2){alert('Passwords do not match.');return}
+  if(!tos){alert('Please accept the data use agreement.');return}
+  const users=LS.get('asea_users',{});
+  if(users[email]){alert('An account with that email already exists.');return}
+  users[email]={name,email,pw,since:new Date().toISOString()};
+  LS.set('asea_users',users);LS.set('asea_session',email);enterApp(users[email]);
+}
+function doLogin(){
+  const id=document.getElementById('login-id').value.trim();
+  const pw=document.getElementById('login-pw').value;
+  if(!id||!pw){alert('Enter your email and password.');return}
+  const users=LS.get('asea_users',{});
+  let user=users[id];
+  if(!user){user={name:(id.split('@')[0]||id),email:id,pw,since:new Date().toISOString()};users[id]=user;LS.set('asea_users',users);}
+  else if(user.pw!==pw){alert('Incorrect password.');return}
+  LS.set('asea_session',id);enterApp(user);
+}
+function doLogout(){
+  LS.rm('asea_session');
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('auth-gate').classList.remove('hidden');
+  location.hash='';
+}
+function enterApp(user){
+  document.getElementById('auth-gate').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('user-label').textContent=user.name+' · '+user.email;
+  document.getElementById('hello-name').textContent=user.name;
+  document.getElementById('acct-name').textContent=user.name;
+  document.getElementById('acct-email').textContent=user.email;
+  document.getElementById('acct-since').textContent=(user.since||'').slice(0,10);
+  if(!location.hash)location.hash='#/dashboard';
+  route();renderHistory();
+}
+const SCREENS=['dashboard','verify-number','verify-text','history','account'];
+function route(){
+  const hash=(location.hash||'#/dashboard').replace('#/','');
+  SCREENS.forEach(s=>{const el=document.getElementById('screen-'+s);if(el)el.classList.toggle('hidden',s!==hash)});
+  document.querySelectorAll('header.topbar nav.main a').forEach(a=>{a.classList.toggle('active',a.getAttribute('href')==='#/'+hash)});
+  window.scrollTo({top:0});
+}
+window.addEventListener('hashchange',route);
+function pushHistory(entry){
+  const sess=LS.get('asea_session',null);if(!sess)return;
+  const all=LS.get('asea_history',{});
+  const arr=all[sess]||[];
+  arr.unshift(Object.assign({when:new Date().toISOString()},entry));
+  all[sess]=arr.slice(0,50);LS.set('asea_history',all);renderHistory();
+}
+function renderHistory(){
+  const sess=LS.get('asea_session',null);if(!sess)return;
+  const arr=(LS.get('asea_history',{})[sess])||[];
+  const k=document.getElementById('k-checks');if(k)k.textContent=arr.length;
+  const empty='<tr><td colspan="4" class="muted" style="text-align:center">— no checks yet —</td></tr>';
+  const fullRows=arr.length?arr.map(e=>'<tr><td>'+new Date(e.when).toLocaleString()+'</td><td>'+e.type+'</td><td>'+escapeHtml(e.input)+'</td><td>'+escapeHtml(e.result)+'</td></tr>').join(''):empty;
+  const recent=arr.slice(0,5);
+  const recentRows=recent.length?recent.map(e=>'<tr><td>'+new Date(e.when).toLocaleString()+'</td><td>'+e.type+'</td><td>'+escapeHtml(e.input)+'</td><td>'+escapeHtml(e.result)+'</td></tr>').join(''):empty;
+  const ht=document.getElementById('history-table');if(ht)ht.innerHTML=fullRows;
+  const rc=document.getElementById('recent-checks');if(rc)rc.innerHTML=recentRows;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function runNumberVerify(){
+  const num=document.getElementById('vn-input').value.trim();
+  if(!num){alert('Please enter a phone number.');return}
+  const digits=num.replace(/\D/g,'');
+  let h=0;for(let i=0;i<digits.length;i++){h=(h*31+digits.charCodeAt(i))>>>0}
+  const reportCount=h%80;
+  const types=['Raffle Scam','Commercial Scam','Investment Scam','Gambling Scam','Bank Scam','Government Spoofing','Delivery Scam','Prize Scam'];
+  const topType=types[h%types.length];
+  let risk,sub,notes;
+  if(reportCount>=30){risk='HIGH RISK';sub='';notes='Repeatedly reported. Do not click links.'}
+  else if(reportCount>=8){risk='MEDIUM RISK';sub='Suspected: '+topType;notes='Treat any messages with caution.'}
+  else if(reportCount>=1){risk='LOW RISK';sub=reportCount+' isolated report(s)';notes='Stay vigilant.'}
+  else{risk='NO REPORTS FOUND';sub='Number not in the scam corpus';notes='No reports tied to this number.'}
+  const lastSeen=reportCount?new Date(Date.now()-(h%30)*86400000).toISOString().slice(0,10):'—';
+  document.getElementById('vn-ttl').textContent=risk;
+  document.getElementById('vn-sub').textContent=sub;
+  document.getElementById('vn-notes').textContent=notes;
+  document.getElementById('vn-table').innerHTML=
+    '<tr><th>Hashed sender</th><td>'+sha256Mock(digits)+'</td></tr>'+
+    '<tr><th>Total reports</th><td>'+reportCount+'</td></tr>'+
+    '<tr><th>Top scam type</th><td>'+(reportCount?topType:'—')+'</td></tr>'+
+    '<tr><th>Last seen</th><td>'+lastSeen+'</td></tr>';
+  document.getElementById('vn-forward').classList.toggle('hidden',risk!=='HIGH RISK');
+  openModal('vn-modal');
+  pushHistory({type:'Number',input:num,result:risk+(reportCount?' · '+topType:'')});
+}
+function sha256Mock(s){let h1=2166136261>>>0,h2=2654435761>>>0;for(let i=0;i<s.length;i++){h1=Math.imul(h1^s.charCodeAt(i),16777619)>>>0;h2=Math.imul(h2+s.charCodeAt(i),2246822519)>>>0}return(h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0')).slice(0,16)+'…'}
+function classifyText(text){
+  const t=text.toLowerCase();const reasons=[];
+  const buckets=[
+    {type:'Bank Scam',words:['bdo','bpi','metrobank','unionbank','landbank','security bank','pnb','rcbc','gcash','paymaya','maya','account','otp','atm','pin','suspended','verify','login','password','unauthorized']},
+    {type:'Government Spoofing',words:['sss','gsis','philhealth','pag-ibig','bir','dfa','dswd','lto','ltfrb','gov.ph','government','agency','subsidy','ayuda','sap','4ps']},
+    {type:'Investment Scam',words:['invest','crypto','bitcoin','double','guaranteed','returns','trading','forex','signal','profit','roi','passive income']},
+    {type:'Gambling Scam',words:['bet','casino','slots','sabong','jili','jiliko','color game','online casino','place your bet','sportsbook','wager','lucky win']},
+    {type:'Raffle Scam',words:['raffle','draw','lucky number','ticket','entry','swertres','sweepstakes']},
+    {type:'Prize Scam',words:['congrats','congratulations','winner','prize','reward','claim','selected','jackpot','grand prize']},
+    {type:'Delivery Scam',words:['parcel','package','lbc','jrs','j&t','shopee','lazada','delivery','customs','address','courier','tracking']},
+    {type:'Commercial Scam',words:['promo','sale','discount','load','sulit','limited','offer','deal','sub','unli','voucher']},
+  ];
+  let best=null,bestHits=0;
+  buckets.forEach(b=>{let hits=0;b.words.forEach(w=>{if(t.includes(w)){hits++;reasons.push(b.type+' cue: "'+w+'"')}});if(hits>bestHits){bestHits=hits;best=b.type}});
+  const urlRe=/(https?:\/\/|bit\.ly|tinyurl|\.xyz|\.top|\.click|\.ru)/i;
+  const urlHit=urlRe.test(text);
+  if(urlHit)reasons.push('Suspicious link pattern detected');
+  if(/\bpo\b|\bkayo\b|\bikaw\b|\bang\b|\bmo\b|\bnyo\b|para sa|naka/i.test(text))reasons.push('Tagalog / Taglish code-switch detected');
+  const score=bestHits+(urlHit?2:0);
+  let verdict,sub,subtype=null;
+  if(score>=2){verdict='SPAM DETECTED!';subtype=best||'Commercial Scam';sub='Type of Spam: '+subtype}
+  else if(score===1){verdict='SPAM DETECTED!';subtype=best||'Commercial Scam';sub='Type of Spam: '+subtype+' (low confidence)'}
+  else{verdict='HAM — LIKELY LEGITIMATE';sub='No strong scam indicators detected.'}
+  const conf=Math.min(0.99,0.55+score*0.07);
+  return{verdict,sub,conf,reasons,subtype};
+}
+function runTextVerify(){
+  const body=document.getElementById('vt-body').value.trim();
+  if(!body){alert('Please paste a message.');return}
+  const r=classifyText(body);
+  document.getElementById('vt-ttl').textContent=r.verdict;
+  document.getElementById('vt-sub').textContent=r.sub;
+  document.getElementById('vt-reasons').innerHTML=(r.reasons.length?r.reasons:['No strong indicators detected.']).map(x=>'<li>'+escapeHtml(x)+'</li>').join('');
+  document.getElementById('vt-perm').innerHTML=
+    '<tr><th>Model</th><td>RoBERTa · best F1 in benchmark</td></tr>'+
+    '<tr><th>Confidence</th><td>'+(r.conf*100).toFixed(1)+'%</td></tr>'+
+    '<tr><th>Latency</th><td>78 ms</td></tr>';
+  document.getElementById('vt-forward').classList.toggle('hidden',!/SPAM/i.test(r.verdict));
+  openModal('vt-modal');
+  pushHistory({type:'Text',input:body.slice(0,40)+(body.length>40?'…':''),result:r.verdict+(r.subtype?' · '+r.subtype:'')});
+}
+(function init(){
+  const sess=LS.get('asea_session',null);
+  const users=LS.get('asea_users',{});
+  if(sess&&users[sess])enterApp(users[sess]);
+})();
+</script>
+</body>
+</html>
